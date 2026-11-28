@@ -27,22 +27,32 @@ export default {
       );
     }
 
-    // 2. FIRST-PARTY VENDOR ASSETS (Bypasses ad-blockers & network blocks)
-    if (url.pathname === "/vendor/grapes.min.css") {
-      return fetch("https://jsdelivr.net", {
-        cf: { cacheEverything: true, cacheTtl: 86400 },
+        // 2. FIRST-PARTY VENDOR ASSETS
+    const vendorMap = {
+      "/vendor/grapes.min.css": ["https://cloudflare.com", "text/css"],
+      "/vendor/grapes.min.js": ["https://cloudflare.com", "application/javascript"],
+      "/vendor/blocks-basic.min.js": ["https://jsdelivr.net", "application/javascript"],
+    };
+    if (vendorMap[url.pathname]) {
+      const [targetUrl, contentType] = vendorMap[url.pathname];
+      const upstream = await fetch(targetUrl, {
+        redirect: "follow",
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      if (!upstream.ok) {
+        return new Response(`// Upstream error ${upstream.status} from ${targetUrl}`, {
+          status: 502,
+          headers: { "Content-Type": "text/plain" },
+        });
+      }
+      return new Response(upstream.body, {
+        headers: {
+          "Content-Type": contentType,
+          "Cache-Control": "public, max-age=86400",
+        },
       });
     }
-    if (url.pathname === "/vendor/grapes.min.js") {
-      return fetch("https://jsdelivr.net", {
-        cf: { cacheEverything: true, cacheTtl: 86400 },
-      });
-    }
-    if (url.pathname === "/vendor/blocks-basic.min.js") {
-      return fetch("https://jsdelivr.net", {
-        cf: { cacheEverything: true, cacheTtl: 86400 },
-      });
-    }
+
 
     // 3. LOAD SAVED PROJECT INTO EDITOR (GET /api/page)
     if (url.pathname === "/api/page" && request.method === "GET") {
