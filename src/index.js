@@ -27,7 +27,24 @@ export default {
       );
     }
 
-    // 2. LOAD SAVED PROJECT INTO EDITOR (GET /api/page)
+    // 2. FIRST-PARTY VENDOR ASSETS (Bypasses ad-blockers & network blocks)
+    if (url.pathname === "/vendor/grapes.min.css") {
+      return fetch("https://jsdelivr.net", {
+        cf: { cacheEverything: true, cacheTtl: 86400 },
+      });
+    }
+    if (url.pathname === "/vendor/grapes.min.js") {
+      return fetch("https://jsdelivr.net", {
+        cf: { cacheEverything: true, cacheTtl: 86400 },
+      });
+    }
+    if (url.pathname === "/vendor/blocks-basic.min.js") {
+      return fetch("https://jsdelivr.net", {
+        cf: { cacheEverything: true, cacheTtl: 86400 },
+      });
+    }
+
+    // 3. LOAD SAVED PROJECT INTO EDITOR (GET /api/page)
     if (url.pathname === "/api/page" && request.method === "GET") {
       const project = await env.PAGES_KV.get("project");
       return new Response(project || "{}", {
@@ -35,7 +52,7 @@ export default {
       });
     }
 
-    // 3. SAVE & PUBLISH FROM EDITOR (POST /api/page)
+    // 4. SAVE & PUBLISH FROM EDITOR (POST /api/page)
     if (url.pathname === "/api/page" && request.method === "POST") {
       const body = await request.json();
       if (body.project) await env.PAGES_KV.put("project", JSON.stringify(body.project));
@@ -47,7 +64,7 @@ export default {
       });
     }
 
-    // 4. GRAPESJS DRAG-AND-DROP EDITOR (/editor)
+    // 5. GRAPESJS DRAG-AND-DROP EDITOR (/editor)
     if (url.pathname === "/editor" && request.method === "GET") {
       return new Response(EDITOR_HTML, {
         headers: { "Content-Type": "text/html;charset=UTF-8" },
@@ -63,7 +80,7 @@ const EDITOR_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <title>NYFCORG Page Builder</title>
-  <link rel="stylesheet" href="https://cloudflare.com" />
+  <link rel="stylesheet" href="/vendor/grapes.min.css" />
   <style>
     body, html { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; background: #1e1e24; }
     #topbar {
@@ -91,12 +108,12 @@ const EDITOR_HTML = `<!DOCTYPE html>
   </div>
   <div id="gjs"><div id="loader">Loading visual editor...</div></div>
 
-  <script src="https://cloudflare.com"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="/vendor/grapes.min.js"></script>
+  <script src="/vendor/blocks-basic.min.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof grapesjs === 'undefined') {
-        document.getElementById('loader').innerHTML = 'Failed to load GrapesJS script. Check browser console or ad-blocker.';
+        document.getElementById('loader').innerHTML = 'Error initializing GrapesJS.';
         return;
       }
 
