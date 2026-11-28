@@ -63,9 +63,9 @@ const EDITOR_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <title>NYFCORG Page Builder</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
-  <script src="https://unpkg.com"></script>
-  <script src="https://unpkg.com-preset-webpage"></script>
+   <link rel="stylesheet" href="https://jsdelivr.net" />
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     body, html { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; }
     #topbar {
