@@ -63,11 +63,9 @@ const EDITOR_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <title>NYFCORG Page Builder</title>
-   <link rel="stylesheet" href="https://jsdelivr.net" />
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <link rel="stylesheet" href="https://cloudflare.com" />
   <style>
-    body, html { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; }
+    body, html { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; background: #1e1e24; }
     #topbar {
       height: 44px; background: #1e1e24; color: #fff; display: flex;
       align-items: center; justify-content: space-between; padding: 0 16px;
@@ -79,6 +77,7 @@ const EDITOR_HTML = `<!DOCTYPE html>
     }
     #topbar button.secondary { background: #374151; }
     #gjs { height: calc(100vh - 44px) !important; }
+    #loader { color: #9ca3af; padding: 40px; text-align: center; }
   </style>
 </head>
 <body>
@@ -90,44 +89,53 @@ const EDITOR_HTML = `<!DOCTYPE html>
       <button onclick="savePage()">Save & Publish</button>
     </div>
   </div>
-  <div id="gjs"></div>
+  <div id="gjs"><div id="loader">Loading visual editor...</div></div>
 
+  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
   <script>
-    const editor = grapesjs.init({
-      container: '#gjs',
-      height: '100%',
-      fromElement: false,
-      plugins: ['grapesjs-preset-webpage'],
-      pluginsOpts: { 'grapesjs-preset-webpage': {} },
-      storageManager: false
-    });
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof grapesjs === 'undefined') {
+        document.getElementById('loader').innerHTML = 'Failed to load GrapesJS script. Check browser console or ad-blocker.';
+        return;
+      }
 
-    // Load existing project on startup
-    fetch('/api/page')
-      .then(res => res.json())
-      .then(data => {
-        if (data && Object.keys(data).length > 0) {
-          editor.loadProjectData(data);
-        }
+      const editor = grapesjs.init({
+        container: '#gjs',
+        height: '100%',
+        fromElement: false,
+        plugins: ['gjs-blocks-basic'],
+        pluginsOpts: {
+          'gjs-blocks-basic': { flexGrid: true }
+        },
+        storageManager: false
       });
 
-    // Save project, HTML, and CSS to Cloudflare KV
-    async function savePage() {
-      const status = document.getElementById('status');
-      status.textContent = 'Saving...';
-      const payload = {
-        project: editor.getProjectData(),
-        html: editor.getHtml(),
-        css: editor.getCss()
+      fetch('/api/page')
+        .then(res => res.json())
+        .then(data => {
+          if (data && Object.keys(data).length > 0) {
+            editor.loadProjectData(data);
+          }
+        });
+
+      window.savePage = async function() {
+        const status = document.getElementById('status');
+        status.textContent = 'Saving...';
+        const payload = {
+          project: editor.getProjectData(),
+          html: editor.getHtml(),
+          css: editor.getCss()
+        };
+        const res = await fetch('/api/page', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        status.textContent = res.ok ? 'Published!' : 'Error saving';
+        setTimeout(() => { status.textContent = 'Ready'; }, 2500);
       };
-      const res = await fetch('/api/page', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      status.textContent = res.ok ? 'Published!' : 'Error saving';
-      setTimeout(() => { status.textContent = 'Ready'; }, 2500);
-    }
+    });
   </script>
 </body>
 </html>`;
