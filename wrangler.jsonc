@@ -1,0 +1,11 @@
+{
+  "name": "nyfcorg-site",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-28",
+  "kv_namespaces": [
+    {
+      "binding": "PAGES_KV",
+      "id": "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+    }
+  ]
+}
