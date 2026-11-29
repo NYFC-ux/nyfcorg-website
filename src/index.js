@@ -27,34 +27,7 @@ export default {
       );
     }
 
-        // 2. FIRST-PARTY VENDOR ASSETS
-    const vendorMap = {
-      "/vendor/grapes.min.css": ["https://cloudflare.com", "text/css"],
-      "/vendor/grapes.min.js": ["https://cloudflare.com", "application/javascript"],
-      "/vendor/blocks-basic.min.js": ["https://jsdelivr.net", "application/javascript"],
-    };
-    if (vendorMap[url.pathname]) {
-      const [targetUrl, contentType] = vendorMap[url.pathname];
-      const upstream = await fetch(targetUrl, {
-        redirect: "follow",
-        headers: { "User-Agent": "Mozilla/5.0" },
-      });
-      if (!upstream.ok) {
-        return new Response(`// Upstream error ${upstream.status} from ${targetUrl}`, {
-          status: 502,
-          headers: { "Content-Type": "text/plain" },
-        });
-      }
-      return new Response(upstream.body, {
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
-    }
-
-
-    // 3. LOAD SAVED PROJECT INTO EDITOR (GET /api/page)
+    // 2. LOAD SAVED PROJECT INTO EDITOR (GET /api/page)
     if (url.pathname === "/api/page" && request.method === "GET") {
       const project = await env.PAGES_KV.get("project");
       return new Response(project || "{}", {
@@ -62,7 +35,7 @@ export default {
       });
     }
 
-    // 4. SAVE & PUBLISH FROM EDITOR (POST /api/page)
+    // 3. SAVE & PUBLISH FROM EDITOR (POST /api/page)
     if (url.pathname === "/api/page" && request.method === "POST") {
       const body = await request.json();
       if (body.project) await env.PAGES_KV.put("project", JSON.stringify(body.project));
@@ -74,7 +47,7 @@ export default {
       });
     }
 
-    // 5. GRAPESJS DRAG-AND-DROP EDITOR (/editor)
+    // 4. GRAPESJS DRAG-AND-DROP EDITOR (/editor)
     if (url.pathname === "/editor" && request.method === "GET") {
       return new Response(EDITOR_HTML, {
         headers: { "Content-Type": "text/html;charset=UTF-8" },
@@ -104,7 +77,6 @@ const EDITOR_HTML = `<!DOCTYPE html>
     }
     #topbar button.secondary { background: #374151; }
     #gjs { height: calc(100vh - 44px) !important; }
-    #loader { color: #9ca3af; padding: 40px; text-align: center; }
   </style>
 </head>
 <body>
@@ -116,53 +88,46 @@ const EDITOR_HTML = `<!DOCTYPE html>
       <button onclick="savePage()">Save & Publish</button>
     </div>
   </div>
-  <div id="gjs"><div id="loader">Loading visual editor...</div></div>
+  <div id="gjs"></div>
 
   <script src="/vendor/grapes.min.js"></script>
-  <script src="/vendor/blocks-basic.min.js"></script>
+  <script src="/vendor/index.min.js"></script>
   <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      if (typeof grapesjs === 'undefined') {
-        document.getElementById('loader').innerHTML = 'Error initializing GrapesJS.';
-        return;
-      }
+    const editor = grapesjs.init({
+      container: '#gjs',
+      height: '100%',
+      fromElement: false,
+      plugins: ['gjs-blocks-basic'],
+      pluginsOpts: {
+        'gjs-blocks-basic': { flexGrid: true }
+      },
+      storageManager: false
+    });
 
-      const editor = grapesjs.init({
-        container: '#gjs',
-        height: '100%',
-        fromElement: false,
-        plugins: ['gjs-blocks-basic'],
-        pluginsOpts: {
-          'gjs-blocks-basic': { flexGrid: true }
-        },
-        storageManager: false
+    fetch('/api/page')
+      .then(res => res.json())
+      .then(data => {
+        if (data && Object.keys(data).length > 0) {
+          editor.loadProjectData(data);
+        }
       });
 
-      fetch('/api/page')
-        .then(res => res.json())
-        .then(data => {
-          if (data && Object.keys(data).length > 0) {
-            editor.loadProjectData(data);
-          }
-        });
-
-      window.savePage = async function() {
-        const status = document.getElementById('status');
-        status.textContent = 'Saving...';
-        const payload = {
-          project: editor.getProjectData(),
-          html: editor.getHtml(),
-          css: editor.getCss()
-        };
-        const res = await fetch('/api/page', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        status.textContent = res.ok ? 'Published!' : 'Error saving';
-        setTimeout(() => { status.textContent = 'Ready'; }, 2500);
+    async function savePage() {
+      const status = document.getElementById('status');
+      status.textContent = 'Saving...';
+      const payload = {
+        project: editor.getProjectData(),
+        html: editor.getHtml(),
+        css: editor.getCss()
       };
-    });
+      const res = await fetch('/api/page', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      status.textContent = res.ok ? 'Published!' : 'Error saving';
+      setTimeout(() => { status.textContent = 'Ready'; }, 2500);
+    }
   </script>
 </body>
 </html>`;
